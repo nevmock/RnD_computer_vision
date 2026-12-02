@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>SURAMOVE - Live View</title>
+  <style>
+    body { margin: 0; background: #111; color: #eee; font-family: system-ui, sans-serif; }
+    header { padding: 8px 12px; font-size: 14px; }
+    canvas { display: block; width: 100%; max-width: 1280px; margin: 0 auto; background: #000; }
+  </style>
+  <!-- Pemutar video MPEG-1 lewat WebSocket -->
+  <script src="https://cdn.jsdelivr.net/gh/phoboslab/jsmpeg@924acfbd96fdf15e6748d1368a36d79d8f4cecf6/jsmpeg.min.js"></script>
+</head>
+<body>
+  <header id="info"></header>
+  <canvas id="video"></canvas>
+  <script>
+    // Buka file ini di browser: live_view.html?port=8007  (port = liveViewPort di file kamera)
+    // Untuk worker di komputer lain: live_view.html?host=192.168.1.10&port=8007
+    const params = new URLSearchParams(location.search);
+    const host = params.get("host") || "localhost";
+    const port = params.get("port") || "8007";
+    const url = `ws://${host}:${port}`;
+    document.getElementById("info").textContent =
+      `Live view ${url} — video muncul jika run_camera.py sedang jalan`;
+    new JSMpeg.Player(url, { canvas: document.getElementById("video"), audio: false });
+  </script>
+</body>
+</html>

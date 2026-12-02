@@ -10,8 +10,9 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from solomove.contraflow import (ContraflowConfig, ContraflowDetector, Lane,  # noqa: E402
-                                 lanes_from_zones, parse_direction, point_in_polygon)
+from suramove.rules.contraflow import (ContraflowConfig, ContraflowDetector, Lane,  # noqa: E402
+                                       build_lanes, parse_direction)
+from suramove.rules.geometry import point_in_polygon  # noqa: E402
 
 LEFT = [[0, 0], [400, 0], [400, 720], [0, 720]]       # jalur kiri, harus naik
 RIGHT = [[800, 0], [1280, 0], [1280, 720], [800, 720]]  # jalur kanan, harus turun
@@ -33,20 +34,20 @@ def line(x0, y0, dx, dy, n):
 
 class TestParsing(unittest.TestCase):
     def test_legacy_zones_default_directions(self):
-        lanes = {l.name: l for l in lanes_from_zones({"top": LEFT, "left": LEFT, "right": RIGHT})}
+        lanes = {l.name: l for l in build_lanes({"top": LEFT, "left": LEFT, "right": RIGHT})}
         self.assertEqual(set(lanes), {"left", "right"})
         self.assertEqual(lanes["left"].direction, (0.0, -1.0))
         self.assertEqual(lanes["right"].direction, (0.0, 1.0))
         self.assertEqual(lanes["left"].label, "kiri")
 
     def test_legacy_direction_override_arrow(self):
-        lanes = lanes_from_zones({"left": LEFT, "left_direction": [[100, 600], [400, 200]]})
+        lanes = build_lanes({"left": LEFT, "left_direction": [[100, 600], [400, 200]]})
         dx, dy = lanes[0].direction
         self.assertAlmostEqual(dx, 0.6)
         self.assertAlmostEqual(dy, -0.8)
 
     def test_lanes_format_takes_priority(self):
-        lanes = lanes_from_zones({
+        lanes = build_lanes({
             "left": LEFT,
             "lanes": [{"name": "utara", "zone": RIGHT, "direction": [1, 0]}],
         })
@@ -54,14 +55,14 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(lanes[0].direction, (1.0, 0.0))
 
     def test_empty_lanes_key_disables_legacy(self):
-        self.assertEqual(lanes_from_zones({"left": LEFT, "right": RIGHT, "lanes": []}), [])
+        self.assertEqual(build_lanes({"left": LEFT, "right": RIGHT, "lanes": []}), [])
 
     def test_lane_without_direction_raises(self):
         with self.assertRaises(ValueError):
-            lanes_from_zones({"lanes": [{"name": "atas-keluar", "zone": LEFT}]})
+            build_lanes({"lanes": [{"name": "atas-keluar", "zone": LEFT}]})
 
     def test_zone_with_less_than_3_points_ignored(self):
-        self.assertEqual(lanes_from_zones({"left": [[0, 0], [1, 1]], "right": []}), [])
+        self.assertEqual(build_lanes({"left": [[0, 0], [1, 1]], "right": []}), [])
 
     def test_parse_direction_formats(self):
         self.assertEqual(parse_direction("UP"), (0.0, -1.0))
@@ -79,15 +80,15 @@ class TestParsing(unittest.TestCase):
         self.assertFalse(point_in_polygon(9, 9, tri))
         self.assertFalse(point_in_polygon(1, 1, tri[:2]))
 
-    def test_from_zones_config_override(self):
-        det = ContraflowDetector.from_zones({"left": LEFT, "contraflow": {"min_distance_px": 80, "foo": 1}})
+    def test_from_config_override(self):
+        det = ContraflowDetector.from_config({"left": LEFT, "contraflow": {"min_distance_px": 80, "foo": 1}})
         self.assertEqual(det.config.min_distance_px, 80.0)
         self.assertEqual(len(det.lanes), 1)
 
 
 class TestDetection(unittest.TestCase):
     def setUp(self):
-        self.det = ContraflowDetector.from_zones({"left": LEFT, "right": RIGHT})
+        self.det = ContraflowDetector.from_config({"left": LEFT, "right": RIGHT})
 
     def test_correct_direction_no_event(self):
         self.assertEqual(run(self.det, 1, line(200, 700, 0, -6, 100)), [])   # kiri naik
@@ -153,17 +154,17 @@ class TestDetection(unittest.TestCase):
         self.assertEqual(len(run(self.det, 2, line(300, 100, 0, 6, 40))), 1)
         self.assertEqual(self.det.total, 2)
 
-    def test_prune_stale_tracks(self):
+    def test_forget_old_tracks(self):
         run(self.det, 1, line(200, 600, 0, -6, 10))            # track normal, frame 0..9
         run(self.det, 2, line(200, 100, 0, 6, 40))             # track pelanggar, frame 0..39
         self.assertEqual(self.det.tracked(), 2)
-        self.assertEqual(self.det.prune(100), 1)               # track 1 hilang > 90 frame (ttl)
-        self.assertEqual(self.det.prune(200), 1)               # flag track 2 juga dibuang
+        self.assertEqual(self.det.forget_old_tracks(100), 1)               # track 1 hilang > 90 frame (ttl)
+        self.assertEqual(self.det.forget_old_tracks(200), 1)               # flag track 2 juga dibuang
         self.assertEqual(self.det.tracked(), 0)
         self.assertFalse(self.det.is_flagged(2))
 
     def test_custom_config(self):
-        det = ContraflowDetector.from_zones({"left": LEFT}, ContraflowConfig(min_distance_px=100, min_frames=1))
+        det = ContraflowDetector.from_config({"left": LEFT}, ContraflowConfig(min_distance_px=100, min_frames=1))
         self.assertEqual(run(det, 1, line(200, 100, 0, 6, 16)), [])            # 90 px
         self.assertEqual(len(run(det, 2, line(200, 100, 0, 6, 18))), 1)        # 102 px
 
