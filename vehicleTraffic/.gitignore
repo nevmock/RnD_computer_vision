@@ -1,10 +1,17 @@
-node_modules/
+# Rahasia & data lokal
+.env
+suramove_send_queue.sqlite3*
+mock_backend_uploads/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
 venv/
-.venv
-dashboard-nodered/
+
+# Video uji (besar, jangan di-commit)
 dataset/
-vehicleTraffic/dataset/
-# atau minimal:
-vehicleTraffic/dataset/malam.mp4
-# atau semua video:
 *.mp4
+
+# macOS
+.DS_Store
