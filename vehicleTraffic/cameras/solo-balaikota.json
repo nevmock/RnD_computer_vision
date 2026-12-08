@@ -1,0 +1,11 @@
+{
+  "code": "BALAIKOTA",
+  "name": "Solo - Balai Kota Surakarta (CCTV Dishub Surakarta; streamUrl dikosongkan, pakai --source)",
+  "streamUrl": "",
+  "liveViewPort": 8009,
+  "aiConfig": {
+    "frameSize": [1280, 720],
+    "countZone": [],
+    "lanes": []
+  }
+}
